@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Selling vs Non-Selling Services</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;color:#1a1a1a;background:#f5f5f3;padding:1.5rem;font-size:15px}
+h1{font-size:20px;font-weight:500;margin-bottom:1.2rem}
+h2{font-size:15px;font-weight:500;margin-bottom:0.6rem;color:#333}
+#import-panel{background:#fff;border:0.5px solid #ddd;border-radius:12px;padding:1.2rem;margin-bottom:1.5rem}
+.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+@media(max-width:600px){.import-grid{grid-template-columns:1fr}}
+textarea{width:100%;height:140px;padding:8px 10px;border:0.5px solid #ccc;border-radius:8px;font-size:12px;font-family:sans-serif;resize:vertical;color:#1a1a1a;background:#fafafa;line-height:1.5}
+textarea::placeholder{color:#aaa}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+button{padding:7px 16px;border-radius:8px;border:0.5px solid #bbb;font-size:13px;cursor:pointer;background:#fff;color:#333}
+button:hover{background:#f0f0f0}
+button.primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+button.primary:hover{background:#1e3fa8}
+button.danger{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+.hint{font-size:11px;color:#999;margin-top:4px;line-height:1.4}
+.import-status{font-size:12px;margin-top:8px;padding:6px 10px;border-radius:6px;display:none}
+.import-status.ok{background:#dcfce7;color:#15803d;display:block}
+.import-status.err{background:#fee2e2;color:#b91c1c;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem}
+.stat{background:#e8e8e4;border-radius:8px;padding:12px;text-align:center}
+.stat-num{font-size:22px;font-weight:500}
+.stat-lbl{font-size:12px;color:#666;margin-top:2px}
+.s-num{color:#15803d}
+.ns-num{color:#b91c1c}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.2rem}
+.tab{padding:6px 14px;border-radius:8px;border:0.5px solid #ccc;font-size:13px;cursor:pointer;background:#fff;color:#555}
+.tab.active{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
+.search{width:100%;padding:8px 12px;border:0.5px solid #ccc;border-radius:8px;font-size:14px;margin-bottom:1.2rem;background:#fff;color:#1a1a1a}
+.legend{display:flex;gap:16px;margin-bottom:1rem;font-size:12px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px}
+.dot-s{background:#15803d}
+.dot-n{background:#b91c1c}
+.section{margin-bottom:1.2rem}
+.sec-title{font-size:12px;font-weight:500;color:#555;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em;display:flex;align-items:center;gap:6px}
+.sec-badge{font-size:11px;background:#e8e8e4;color:#666;padding:1px 7px;border-radius:10px;font-weight:400;letter-spacing:0;text-transform:none}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:4px 10px;border-radius:20px;line-height:1.4}
+.tag.sell{background:#dcfce7;color:#15803d;border:0.5px solid #86efac}
+.tag.nosell{background:#fee2e2;color:#b91c1c;border:0.5px solid #fca5a5}
+#dashboard{display:none}
+</style>
+</head>
+<body>
+<h1>Selling vs Non-Selling Services</h1>
+
+<div id="import-panel">
+  <h2>Import your data</h2>
+  <div class="import-grid">
+    <div>
+      <label style="font-size:13px;color:#555;display:block;margin-bottom:4px">Full Menu List <span style="color:#999">(one service per line)</span></label>
+      <textarea id="menu-input" placeholder="Paste your full menu here, one service per line...
+
+Example:
+MEN ADULT HAIR CUT
+MEN FOAM SHAVE
+MEN BEARD DESIGN
+WOMEN FRINGE CUT
+WOMEN EYEBROWS THREADING
+HERBAL MEN MORINGA OIL MASSAGE
+..."></textarea>
+      <div class="hint">Prefix each line with: MEN, WOMEN, HERBAL MEN, HERBAL WOMEN, KIDS, or COMBO</div>
+    </div>
+    <div>
+      <label style="font-size:13px;color:#555;display:block;margin-bottom:4px">Selling Services <span style="color:#999">(one per line)</span></label>
+      <textarea id="selling-input" placeholder="Paste only the selling services here, one per line...
+
+Example:
+MEN ADULT HAIR CUT
+MEN FOAM SHAVE
+WOMEN FRINGE CUT
+..."></textarea>
+      <div class="hint">Copy from your POS or sales report. Must match menu names exactly.</div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="primary" onclick="importData()">Generate Report</button>
+    <button onclick="loadDefaults()">Load Sample Data</button>
+    <button class="danger" onclick="clearAll()">Clear</button>
+  </div>
+  <div id="import-status" class="import-status"></div>
+</div>
+
+<div id="dashboard">
+  <div class="stats">
+    <div class="stat"><div class="stat-num s-num" id="sc">0</div><div class="stat-lbl">Selling</div></div>
+    <div class="stat"><div class="stat-num ns-num" id="nc">0</div><div class="stat-lbl">Not Selling</div></div>
+    <div class="stat"><div class="stat-num" id="tc">0</div><div class="stat-lbl">Total Items</div></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <input class="search" type="text" placeholder="Search services..." id="srch" oninput="render()">
+  <div class="legend">
+    <span><span class="dot dot-s"></span>Selling</span>
+    <span><span class="dot dot-n"></span>Not selling</span>
+  </div>
+  <div id="content"></div>
+</div>
+
+<script>
+const DEFAULT_DATA={
+  "Combos":{sell:["Adult HC + Beard Design/Foam Shave + Deep Nourishing Hair Spa + Face & Neck Detan","Adult HC + Beard Design/Foam Shave + Deep Nourishing Oil Massage + Skin Lightening Cleanup","Adult HC + Beard Design/Foam Shave + Face & Neck Detan","Adult HC + Beard Design/Foam Shave + Charcoal Facial","Adult HC + Foam Shave/Beard Design + Skin Brightening Facial","Base Trim + Eyebrow + Deep Nourishing Hair Spa + Heat Bag for Neck"],nosell:[]},
+  "Men - Hair":{sell:["Adult Hair Cut","Expert Hair Cut","Basic Even Trim","Base Trim","Head Shave","Kids Hair Cut (Boys up to 10 yrs)","Shampoo & Blast Dry","Straight Finish & Blow Dry","Premium Rebonding"],nosell:["Layer Cut","Feather Cut","Butterfly Cut","Temporary Hair Ironing/Tonging","Forehead Region Layer Setting","Crown Region Blowdry Setting","Roller Setting","Premium Straightening/Smoothening","HairFiber HairSetting for Baldness Coverage"]},
+  "Men - Beard":{sell:["Beard Design","Foam Shave","Beard Coloring","Moustache Coloring","Celebration Hairdo + Beard Setting"],nosell:[]},
+  "Men - Hair Spa & Scalp":{sell:["Deep Nourishing Hair Spa - Small","Deep Nourishing Hair Spa - Medium","Deep Moisture Infusion Scalp Treatment","Anti-Hair Loss Treatment - Medium"],nosell:["Colormotion Hairspa","Organic Hairspa","Anti Hairfall Hairspa","Anti Dandruff Hairspa","Anti Dandruff Treatment","Deep Repair Hair & Scalp Treatment","Strength & Shine Protein Infusion Treatment"]},
+  "Men - Color":{sell:["Grey Coverage - Basic Gel Coloring","Loreal/Wella Global Color","Wella/Loreal Inoa - Ammonia Free"],nosell:["L'oreal/Wella Ammonia Free (M/L)","L'oreal Majirel Color","Creative Coloring - Global","Creative Coloring - Global + Partial Highlights","Creative Coloring - Global + Full Highlights","Fashion & Creative Global Highlights","Medium Hair Streaks","Large Hair Advanced Streak"]},
+  "Men - Massage":{sell:["Deep Nourishing Massage","Dry Head Massage (Without Oil)","FreshFace Special Massage","Nutrient & Antioxidant Special Massage","Stress Fresh Massage"],nosell:["Foot Massage (Includes Calf Massage)","Hand Massage (Both Hands up till shoulder)","Neck & Shoulder Massage"]},
+  "Men - Facials & Skin":{sell:["Skin Lightening Cleanup","Skin Brightening Facial","Fruit Facial for Normal Skin","Anti-Dull Charcoal Facial","Skin Whitening Facial","Skin Radiance Wine Facial","O3 Advanced Professional Facial","Organic Skin Glow Facial","Oxygenating Facial (Includes Under-Eye Treatment)","Instant Brightening Hydra Facial","Anti-Wrinkle Hydra Facial","24K Gold Shine Facial - Double Mask"],nosell:["Skin Glow Cleanup","Anti Dull Cleanup","Acne Care Treatment Facial","Skin Pigmentation & Black Spot Treatment Facial","Acne Reducer Hydra Facial","Spot Treatment Hydra Facial","Anti Ageing Hydra Facial","Cheryl's Whitening Boost Facial","Emperor's Glow Groom Facial - Double Mask","Charcoal Anti-Dull Mask","Skin Bio-Whitening Mask","Seaweed Hydration Mask","Antioxidant Skin Lightening Vit-B Mask","Casmara Goji Mask","Casmara 24k Gold Mask"]},
+  "Men - Detan":{sell:["Face Detan","Neck Detan","Back Neck Detan","Half Arms Detan","Underarms Detan"],nosell:["Full Arms Detan","Half Legs Detan","Full Legs Detan","Full Body Detan"]},
+  "Men - Nail & Pedicure":{sell:["Icecream Bath Bomb Pedicure","Luxury Manicure","Heel Peel Treatment"],nosell:["Luxury Pedicure","Krystal Pedicure","Paraffin Wax Pedicure","Krystal Manicure","Paraffin Wax Manicure","Icecream Bath Bomb Manicure"]},
+  "Men - Makeup & Others":{sell:["Ear Piercing","Mole Removal","Light Makeup","Reception Makeup"],nosell:["Nose Piercing","Muhurtham Makeup","Complete HD Makeup for Groom","Eye Lens (One Pair)"]},
+  "Herbal Men":{sell:["Antimicrobial Moringa Oil Massage","Antioxidant Kummutikai Oil Special Massage","Sandalwood & Peppermint Detan - Face","Sandalwood & Peppermint Detan - Neck","Natural Henna / Aloe Gel Coloring","Scalp Strengthening Guava Leaves & Fenugreek Massage"],nosell:[]},
+  "Women - Hair":{sell:["Base Trim","Fringe Cut","Butterfly Cut","Feather Cut","Straight Cut","U Cut","Girl Kids Basic Cut","Girl Kids Style Cut","Blowdry Setting","Straight Finish (Temporary Ironing)","Creative Hairdo","Hair Straightening/Smoothening - Medium","Lice Away Treatment","Deep Moisture Scalp Treatment","Anti Dandruff Treatment Long","Anti Hairloss Treatment Long","Deep Nourishing Hairspa","Loreal Inoa/Wella Ammonia Free","Loreal/Wella Ammonia Free - Medium","Protein Hair Botox Treatment - Medium","Strength & Shine Protein Infusion Treatment"],nosell:["Expert Hair Cut","Layer Cut","Split End Cuts","Temporary Hair Ironing/Tonging","Roller Setting","Forehead Region Layer Setting","Crown Region Blowdry Setting","Hair Straightening/Smoothening - Short","Premium Rebonding","Protein Hair Botox Treatment - Short","Colormotion Hairspa","Organic Hairspa","Anti Hairfall Hairspa","Anti Dandruff Hairspa","Anti Dandruff Treatment Short","Anti Hairloss Treatment Short","Deep Repair Hair & Scalp Treatment"]},
+  "Women - Color":{sell:["Loreal Inoa/Wella Ammonia Free","Loreal/Wella Ammonia Free - Medium"],nosell:["L'oreal Majirel Color","Creative Coloring - Global","Creative Coloring - Global + Partial Highlights","Creative Coloring - Global + Full Highlights","Fashion & Creative Global Highlights","Medium Hair Streaks","Large Hair Advanced Streak"]},
+  "Women - Threading":{sell:["Eyebrows Threading","Chin Threading","Forehead Threading","Full Face Threading","Upperlip/Lowerlip Threading"],nosell:[]},
+  "Women - Waxing":{sell:["Full Arms Waxing (Cartridge)","Half Arms Waxing (Cartridge)","Half Legs Waxing (Cartridge)","Full Face Waxing (Cartridge)","Upper Lip Waxing (Cartridge)","Underarms Waxing (Cartridge)"],nosell:["Full Legs Waxing (Cartridge)","Full Body Waxing","Feet Waxing"]},
+  "Women - Facial & Skin":{sell:["Anti Dull Cleanup","Skin Glow Cleanup","Fruit Facial for Normal Skin","Skin Brightening Facial","Anti Dull Charcoal Facial","Vit C Facial for Dull Skin","Skin Radiance Wine Facial","O3 Advanced Professional Facial","Instant Brightening Hydra Facial","Anti Ageing Hydra Facial"],nosell:["Skin Lightening Cleanup","Skin Whitening Facial","Acne Care Treatment Facial","Skin Pigmentation & Black Spot Treatment Facial","Empress Glow Bridal Facial - Double Mask","Cheryl's Whitening Boost Facial","24K Gold Shine Facial - Double Mask","Acne Reducer Hydra Facial","Spot Treatment Hydra Facial","Anti Wrinkle Hydra Facial","Charcoal Anti-Dull Mask","Skin Bio-Whitening Mask","Seaweed Hydration Mask","Antioxidant Skin Lightening Vit-B Mask","Casmara Goji Mask","Casmara 24k Gold Mask"]},
+  "Women - Massage":{sell:[],nosell:["Deep Nourishing Massage","Dry Head Massage (Without Oil)","FreshFace Special Massage","Nutrient & Antioxidant Special Massage","Stress Fresh Massage","Foot Massage (Includes Calf Muscles)","Hand Massage (Both Hands up till shoulder)","Neck & Shoulder Massage"]},
+  "Women - Detan":{sell:["Face Detan","Neck Detan","Back Neck Detan","Blouse Line Detan","Underarms Detan"],nosell:["Half Arms Detan","Full Arms Detan","Half Legs Detan","Full Legs Detan","Full Body Detan"]},
+  "Women - Nail & Pedicure":{sell:["Cut & File","Change of Nail Polish","Krystal Manicure","Paraffin Wax Manicure","Luxury Pedicure","Krystal Pedicure","Paraffin Wax Pedicure","Icecream Bathbomb Pedicure"],nosell:["Heel Peel Treatment","Icecream Bathbomb Manicure","Luxury Manicure"]},
+  "Women - Makeup":{sell:["Luxurious (MAC) Light Makeup","Luxurious (MAC) Party Makeup"],nosell:["Muhurtham Makeup","Reception Makeup (Basic Kryolan/PAC)","Complete HD Makeup for Bride","Flawless Red Carpet AirBrush Makeup - HD & Weightless"]},
+  "Women - Bridal & Special":{sell:["Saree Draping","Saree Boxfolding","Mole Removal"],nosell:["Basic Hairdo","Veni / Flower Making","Eye Lens (One Pair)","Ear Piercing","Nose Piercing","Simple Arabic Design Mehendi","Bridesmaid Mehendi","Semi Bridal Mehendi","Babyshower Mehendi","Muhurtham Bridal Mehendi"]},
+  "Herbal Women":{sell:["Antioxidant Kummutikai Oil Special Massage","Banana Leaf Pedicure","Sandalwood & Peppermint Detan - Back Neck","Sandalwood & Peppermint Detan - Face","Skin Glow Avarampoo Facial"],nosell:[]}
+};
+
+const PREFIXES=[
+  {key:"HERBAL MEN",cat:"Herbal Men"},
+  {key:"HERBAL WOMEN",cat:"Herbal Women"},
+  {key:"COMBO",cat:"Combos"},
+  {key:"MEN KIDS",cat:"Men - Hair"},
+  {key:"WOMEN KIDS",cat:"Women - Hair"},
+  {key:"MEN",cat:"Men"},
+  {key:"WOMEN",cat:"Women"},
+  {key:"KIDS",cat:"Kids"},
+];
+
+const SUB_CATS=[
+  {g:"Men",kw:["BEARD","SHAVE","MOUSTACHE"],s:"Men - Beard"},
+  {g:"Men",kw:["HAIRSPA","HAIR SPA","SCALP","REBONDING","SMOOTHENING","PROTEIN","BOTOX","DANDRUFF","HAIRFALL","HAIR LOSS","ANTI HAIR","LICE"],s:"Men - Hair Spa & Scalp"},
+  {g:"Men",kw:["COLOR","COLOUR","COLORING","STREAK","HIGHLIGHT","MAJIREL","INOA","WELLA","LOREAL","GREY COVERAGE","HENNA"],s:"Men - Color"},
+  {g:"Men",kw:["MASSAGE","FRESHFACE","STRESS FRESH","NUTRIENT","ANTIOXIDANT SPECIAL"],s:"Men - Massage"},
+  {g:"Men",kw:["FACIAL","CLEANUP","HYDRA","CHARCOAL","WHITENING","BRIGHTENING","GLOW FACIAL","WINE FACIAL","O3","ORGANIC SKIN","OXY","CASMARA","SEAWEED","MASK","PIGMENTATION","ACNE"],s:"Men - Facials & Skin"},
+  {g:"Men",kw:["DETAN","DE-TAN","BLEACH"],s:"Men - Detan"},
+  {g:"Men",kw:["MANICURE","PEDICURE","NAIL","CUT & FILE","CUT AND FILE","HEEL"],s:"Men - Nail & Pedicure"},
+  {g:"Men",kw:["MAKEUP","MAKE UP","PIERCING","MOLE","LENS","HAIRDO"],s:"Men - Makeup & Others"},
+  {g:"Men",kw:["HAIRCUT","HAIR CUT","TRIM","SHAMPOO","BLOWDRY","BLOW DRY","BLAST DRY","LAYER","FEATHER","BUTTERFLY","STRAIGHT CUT","FRINGE","HEAD SHAVE","STRAIGHT FINISH","REBONDING"],s:"Men - Hair"},
+  {g:"Women",kw:["HAIRSPA","HAIR SPA","SCALP","REBONDING","SMOOTHENING","PROTEIN","BOTOX","DANDRUFF","HAIRFALL","HAIR LOSS","ANTI HAIR","LICE"],s:"Women - Hair"},
+  {g:"Women",kw:["COLOR","COLOUR","COLORING","STREAK","HIGHLIGHT","MAJIREL","INOA","WELLA","LOREAL","GREY COVERAGE","HENNA"],s:"Women - Color"},
+  {g:"Women",kw:["THREAD","THREADING"],s:"Women - Threading"},
+  {g:"Women",kw:["WAX","WAXING"],s:"Women - Waxing"},
+  {g:"Women",kw:["MASSAGE","FRESHFACE","STRESS FRESH","NUTRIENT"],s:"Women - Massage"},
+  {g:"Women",kw:["FACIAL","CLEANUP","HYDRA","CHARCOAL","WHITENING","BRIGHTENING","GLOW CLEANUP","WINE FACIAL","O3","ORGANIC SKIN","OXY","CASMARA","SEAWEED","MASK","PIGMENTATION","ACNE","VIT C"],s:"Women - Facial & Skin"},
+  {g:"Women",kw:["DETAN","DE-TAN","BLEACH"],s:"Women - Detan"},
+  {g:"Women",kw:["MANICURE","PEDICURE","NAIL","CUT & FILE","CUT AND FILE","HEEL","CHANGE OF NAIL"],s:"Women - Nail & Pedicure"},
+  {g:"Women",kw:["MAKEUP","MAKE UP","SAREE","VENI","FLOWER","MEHENDI","BRIDAL","BRIDESMAID","PIERCING","MOLE","LENS","HAIRDO"],s:"Women - Bridal & Special"},
+  {g:"Women",kw:["HAIRCUT","HAIR CUT","TRIM","SHAMPOO","BLOWDRY","BLOW DRY","LAYER","FEATHER","BUTTERFLY","STRAIGHT CUT","U CUT","FRINGE","GIRL KIDS","CREATIVE HAIRDO","STRAIGHT FINISH"],s:"Women - Hair"},
+];
+
+function detectGroup(raw){
+  const up=raw.toUpperCase();
+  for(const p of PREFIXES){
+    if(up.startsWith(p.key)) return {group:p.cat,name:raw.slice(p.key.length).trim()};
+  }
+  return{group:"General",name:raw.trim()};
+}
+
+function subCat(group,name){
+  const up=name.toUpperCase();
+  for(const sc of SUB_CATS){
+    if(sc.g===group){
+      for(const kw of sc.kw){if(up.includes(kw))return sc.s;}
+    }
+  }
+  return group==="Men"?"Men - Others":group==="Women"?"Women - Others":group;
+}
+
+let activeData=null, activeCat="All";
+
+function importData(){
+  const menuRaw=document.getElementById('menu-input').value.trim();
+  const sellRaw=document.getElementById('selling-input').value.trim();
+  const status=document.getElementById('import-status');
+  if(!menuRaw||!sellRaw){
+    status.className='import-status err';
+    status.textContent='Please paste both the full menu list and the selling services list.';
+    return;
+  }
+  const menuLines=menuRaw.split('\n').map(l=>l.trim()).filter(Boolean);
+  const sellLines=sellRaw.split('\n').map(l=>l.trim()).filter(Boolean);
+  const sellSet=new Set(sellLines.map(l=>l.toLowerCase().replace(/\s+/g,' ')));
+  const isSelling=(raw,name)=>sellSet.has(raw.toLowerCase().replace(/\s+/g,' '))||sellSet.has(name.toLowerCase().replace(/\s+/g,' '));
+  const built={};
+  for(const raw of menuLines){
+    const{group,name}=detectGroup(raw);
+    const cat=(group==="Men"||group==="Women")?subCat(group,name):group;
+    if(!built[cat])built[cat]={sell:[],nosell:[]};
+    if(isSelling(raw,name)) built[cat].sell.push(name||raw);
+    else built[cat].nosell.push(name||raw);
+  }
+  activeData=built; activeCat="All";
+  const total=Object.values(built).reduce((a,b)=>a+b.sell.length+b.nosell.length,0);
+  const selling=Object.values(built).reduce((a,b)=>a+b.sell.length,0);
+  status.className='import-status ok';
+  status.textContent=`Imported ${total} menu items — ${selling} selling, ${total-selling} not selling across ${Object.keys(built).length} categories.`;
+  buildDashboard();
+}
+
+function loadDefaults(){
+  activeData=DEFAULT_DATA; activeCat="All";
+  document.getElementById('import-status').className='import-status ok';
+  document.getElementById('import-status').textContent='Sample data loaded — your previously analysed services.';
+  buildDashboard();
+}
+
+function clearAll(){
+  document.getElementById('menu-input').value='';
+  document.getElementById('selling-input').value='';
+  document.getElementById('import-status').className='import-status';
+  document.getElementById('dashboard').style.display='none';
+  activeData=null;
+}
+
+function buildDashboard(){
+  document.getElementById('dashboard').style.display='block';
+  document.getElementById('srch').value='';
+  buildTabs(); render();
+}
+
+function getTopLevelTabs(){
+  if(!activeData)return["All"];
+  const cats=Object.keys(activeData);
+  const tabs=["All"];
+  if(cats.some(c=>c==="Combos"))tabs.push("Combos");
+  if(cats.some(c=>c.startsWith("Men")))tabs.push("Men");
+  if(cats.some(c=>c==="Herbal Men"))tabs.push("Herbal Men");
+  if(cats.some(c=>c.startsWith("Women")))tabs.push("Women");
+  if(cats.some(c=>c==="Herbal Women"))tabs.push("Herbal Women");
+  if(cats.some(c=>c==="Kids"))tabs.push("Kids");
+  if(cats.some(c=>c==="General"))tabs.push("General");
+  return[...new Set(tabs)];
+}
+
+function matchTab(cat,tab){
+  if(tab==="All")return true;
+  if(tab==="Combos")return cat==="Combos";
+  if(tab==="Men")return cat.startsWith("Men -")||cat==="Men";
+  if(tab==="Herbal Men")return cat==="Herbal Men";
+  if(tab==="Women")return cat.startsWith("Women -")||cat==="Women";
+  if(tab==="Herbal Women")return cat==="Herbal Women";
+  if(tab==="Kids")return cat==="Kids";
+  if(tab==="General")return cat==="General";
+  return false;
+}
+
+function buildTabs(){
+  const el=document.getElementById('tabs');
+  el.innerHTML='';
+  getTopLevelTabs().forEach(t=>{
+    const b=document.createElement('button');
+    b.className='tab'+(t===activeCat?' active':'');
+    b.textContent=t;
+    b.onclick=()=>{activeCat=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');render();};
+    el.appendChild(b);
+  });
+}
+
+function render(){
+  if(!activeData)return;
+  const q=document.getElementById('srch').value.toLowerCase();
+  let sc=0,nc=0,html='';
+  for(const cat of Object.keys(activeData)){
+    if(!matchTab(cat,activeCat))continue;
+    const sells=activeData[cat].sell.filter(s=>s.toLowerCase().includes(q));
+    const nosells=activeData[cat].nosell.filter(s=>s.toLowerCase().includes(q));
+    if(!sells.length&&!nosells.length)continue;
+    sc+=sells.length; nc+=nosells.length;
+    html+=`<div class="section"><div class="sec-title">${cat}<span class="sec-badge">${sells.length} selling / ${nosells.length} not</span></div><div class="tags">`;
+    sells.forEach(s=>{html+=`<span class="tag sell">${s}</span>`;});
+    nosells.forEach(s=>{html+=`<span class="tag nosell">${s}</span>`;});
+    html+='</div></div>';
+  }
+  document.getElementById('content').innerHTML=html||'<p style="color:#888;font-size:14px">No services match your search.</p>';
+  document.getElementById('sc').textContent=sc;
+  document.getElementById('nc').textContent=nc;
+  document.getElementById('tc').textContent=sc+nc;
+}
+
+loadDefaults();
+</script>
+</body>
+</html>
